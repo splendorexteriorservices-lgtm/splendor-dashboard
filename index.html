@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JARVIS // SPLENDOR OPS</title>
+<style>
+  :root {
+    --cyan: #00d4ff;
+    --cyan-dim: #007a99;
+    --orange: #ff6a00;
+    --orange-dim: #993f00;
+    --bg: #050b12;
+    --bg2: #0a1520;
+    --bg3: #0f1e2e;
+    --border: #1a3a4a;
+    --text: #c8e6f0;
+    --text-dim: #5a8a9a;
+    --hot: #ff3b3b;
+    --warm: #ff9900;
+    --cold: #00aaff;
+    --dead: #555;
+    --contacted: #00cc66;
+    --awaiting: #cc99ff;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Courier New', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* GRID LINES BACKGROUND */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* HEADER */
+  header {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 28px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(0,212,255,0.08) 0%, transparent 100%);
+  }
+  .logo {
+    display: flex;
+    flex-direction: column;
+  }
+  .logo-main {
+    font-size: 22px;
+    font-weight: bold;
+    letter-spacing: 4px;
+    color: var(--cyan);
+    text-shadow: 0 0 20px var(--cyan);
+  }
+  .logo-sub {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 3px;
+    margin-top: 2px;
+  }
+  .header-right {
+    text-align: right;
+  }
+  #clock {
+    font-size: 20px;
+    color: var(--cyan);
+    text-shadow: 0 0 10px var(--cyan);
+  }
+  #date-str {
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-top: 2px;
+    letter-spacing: 2px;
+  }
+  .status-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--contacted);
+    box-shadow: 0 0 8px var(--contacted);
+    margin-right: 6px;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* MAIN LAYOUT */
+  main {
+    position: relative;
+    z-index: 10;
+    padding: 20px 28px;
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    grid-template-rows: auto auto 1fr;
+    gap: 16px;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+
+  /* CARDS */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+    opacity: 0.6;
+  }
+  .card-title {
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--cyan);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title::before {
+    content: '▸';
+    color: var(--orange);
+  }
+
+  /* STAT GRID */
+  .stat-grid {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+  }
+  .stat {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 14px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .stat:hover { border-color: var(--cyan); }
+  .stat-label {
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .stat-value {
+    font-size: 32px;
+    font-weight: bold;
+    line-height: 1;
+    text-shadow: 0 0 15px currentColor;
+  }
+  .stat-value.hot { color: var(--hot); }
+  .stat-value.warm { color: var(--warm); }
+  .stat-value.cold { color: var(--cold); }
+  .stat-value.dead { color: var(--dead); }
+  .stat-value.contacted { color: var(--contacted); }
+  .stat-value.awaiting { color: var(--awaiting); }
+  .stat-value.cyan { color: var(--cyan); }
+
+  /* PIPELINE BAR */
+  .pipeline-card {
+    grid-column: 1 / -1;
+  }
+  .pipeline-bar {
+    height: 28px;
+    border-radius: 2px;
+    overflow: hidden;
+    display: flex;
+    border: 1px solid var(--border);
+    margin-bottom: 10px;
+  }
+  .pipeline-seg {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    transition: opacity 0.2s;
+    white-space: nowrap;
+    overflow: hidden;
+    min-width: 2px;
+  }
+  .pipeline-seg:hover { opacity: 0.8; }
+  .pipeline-seg.hot { background: var(--hot); color: white; }
+  .pipeline-seg.warm { background: var(--warm); color: #111; }
+  .pipeline-seg.cold { background: var(--cold); color: white; }
+  .pipeline-seg.contacted { background: var(--contacted); color: #111; }
+  .pipeline-seg.awaiting { background: var(--awaiting); color: #111; }
+  .pipeline-seg.dead { background: var(--dead); color: #999; }
+  .pipeline-legend {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+  }
+
+  /* LEADS TABLE */
+  .leads-card {
+    overflow: hidden;
+  }
+  .leads-controls {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .filter-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 4px 10px;
+    font-family: 'Courier New', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.15s;
+    text-transform: uppercase;
+  }
+  .filter-btn:hover, .filter-btn.active {
+    border-color: var(--cyan);
+    color: var(--cyan);
+    background: rgba(0,212,255,0.05);
+  }
+  #search-input {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 4px 10px;
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    border-radius: 2px;
+    outline: none;
+    flex: 1;
+    min-width: 160px;
+  }
+  #search-input:focus { border-color: var(--cyan); }
+  #search-input::placeholder { color: var(--text-dim); }
+
+  .leads-table-wrap {
+    overflow-y: auto;
+    max-height: 420px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  thead { position: sticky; top: 0; z-index: 2; }
+  thead tr {
+    background: var(--bg3);
+    border-bottom: 1px solid var(--cyan-dim);
+  }
+  th {
+    padding: 8px 10px;
+    text-align: left;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--cyan);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+    cursor: default;
+  }
+  tbody tr:hover { background: rgba(0,212,255,0.04); }
+  td { padding: 8px 10px; color: var(--text); }
+  .td-email { color: var(--text-dim); font-size: 11px; }
+  .badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 2px;
+    font-size: 9px;
+    letter-spacing: 1px;
+    font-weight: bold;
+    text-transform: uppercase;
+  }
+  .badge.HOT { background: rgba(255,59,59,0.15); color: var(--hot); border: 1px solid var(--hot); }
+  .badge.WARM { background: rgba(255,153,0,0.12); color: var(--warm); border: 1px solid var(--warm); }
+  .badge.COLD { background: rgba(0,170,255,0.1); color: var(--cold); border: 1px solid var(--cold); }
+  .badge.DEAD { background: rgba(80,80,80,0.2); color: #777; border: 1px solid #555; }
+  .badge.AWAITING { background: rgba(204,153,255,0.12); color: var(--awaiting); border: 1px solid var(--awaiting); }
+  .badge.CONTACTED { background: rgba(0,204,102,0.1); color: var(--contacted); border: 1px solid var(--contacted); }
+  .badge.OTHER { background: rgba(100,100,100,0.1); color: #777; border: 1px solid #555; }
+
+  /* RIGHT PANEL */
+  .right-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .hot-lead-item {
+    background: rgba(255,59,59,0.05);
+    border: 1px solid rgba(255,59,59,0.2);
+    border-radius: 3px;
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+  .hot-lead-biz { font-size: 13px; color: var(--hot); font-weight: bold; }
+  .hot-lead-name { font-size: 11px; color: var(--text); margin-top: 2px; }
+  .hot-lead-email { font-size: 10px; color: var(--text-dim); margin-top: 2px; }
+  .hot-lead-date { font-size: 10px; color: var(--orange); margin-top: 4px; }
+
+  .activity-item {
+    display: flex;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+  }
+  .activity-item:last-child { border-bottom: none; }
+  .activity-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    margin-top: 4px;
+    flex-shrink: 0;
+  }
+  .activity-text { color: var(--text); line-height: 1.4; }
+  .activity-date { color: var(--text-dim); font-size: 10px; margin-top: 2px; }
+
+  /* LOADING / ERROR */
+  .loading {
+    text-align: center;
+    padding: 40px;
+    color: var(--cyan-dim);
+    letter-spacing: 2px;
+    font-size: 11px;
+  }
+  .loading::after {
+    content: '';
+    animation: dots 1.5s infinite;
+  }
+  @keyframes dots {
+    0% { content: ''; }
+    33% { content: '.'; }
+    66% { content: '..'; }
+    100% { content: '...'; }
+  }
+  .error { color: var(--hot); font-size: 12px; padding: 20px; }
+  .empty { color: var(--text-dim); font-size: 11px; padding: 16px; letter-spacing: 1px; }
+
+  /* CORNER ACCENTS */
+  .card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; right: 0;
+    width: 12px; height: 12px;
+    border-right: 1px solid var(--cyan-dim);
+    border-bottom: 1px solid var(--cyan-dim);
+    pointer-events: none;
+  }
+
+  /* REFRESH */
+  #refresh-info {
+    position: fixed;
+    bottom: 16px;
+    right: 20px;
+    font-size: 9px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    z-index: 100;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-main">JARVIS</div>
+    <div class="logo-sub"><span class="status-dot"></span>SPLENDOR EXTERIOR SERVICES // OPS DASHBOARD</div>
+  </div>
+  <div class="header-right">
+    <div id="clock">--:--:--</div>
+    <div id="date-str">LOADING...</div>
+  </div>
+</header>
+
+<main>
+  <!-- STAT CARDS -->
+  <div class="stat-grid" id="stat-grid">
+    <div class="stat"><div class="stat-label">Loading</div><div class="stat-value cyan">—</div></div>
+  </div>
+
+  <!-- PIPELINE BAR -->
+  <div class="card pipeline-card" id="pipeline-card">
+    <div class="card-title">Pipeline Overview</div>
+    <div class="pipeline-bar" id="pipeline-bar"></div>
+    <div class="pipeline-legend" id="pipeline-legend"></div>
+  </div>
+
+  <!-- LEADS TABLE -->
+  <div class="card leads-card">
+    <div class="card-title">Lead Intelligence</div>
+    <div class="leads-controls">
+      <input id="search-input" type="text" placeholder="Search leads...">
+      <button class="filter-btn active" data-filter="ALL">All</button>
+      <button class="filter-btn" data-filter="HOT">Hot</button>
+      <button class="filter-btn" data-filter="WARM">Warm</button>
+      <button class="filter-btn" data-filter="COLD">Cold</button>
+      <button class="filter-btn" data-filter="AWAITING APPROVAL">Awaiting</button>
+      <button class="filter-btn" data-filter="CONTACTED">Contacted</button>
+    </div>
+    <div class="leads-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Business</th>
+            <th>Contact</th>
+            <th>Title</th>
+            <th>Email</th>
+            <th>Status</th>
+            <th>Last Contact</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody id="leads-tbody">
+          <tr><td colspan="7" class="loading">ACCESSING DATABASE</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="right-panel">
+    <!-- HOT LEADS -->
+    <div class="card">
+      <div class="card-title">🔥 Hot Leads</div>
+      <div id="hot-leads-list"><div class="loading">SCANNING</div></div>
+    </div>
+
+    <!-- ACTIVITY -->
+    <div class="card">
+      <div class="card-title">Recent Activity</div>
+      <div id="activity-list"><div class="loading">SCANNING</div></div>
+    </div>
+  </div>
+</main>
+
+<div id="refresh-info">AUTO-REFRESH: 60s</div>
+
+<script>
+const SHEET_ID = '1-XwURaftaCdWmgI4dBUv-g1rCLuE4IJ9CNS6evlkq5E';
+const API_KEY = 'AIzaSyBoflLPNq1JD5495Yu9G54JFSnNwupaR44'; // Replace with Google Sheets API key
+const RANGE = 'Leads!A:H';
+
+
+let allLeads = [];
+let currentFilter = 'ALL';
+let currentSearch = '';
+
+// Clock
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('en-US', { hour12: false });
+  document.getElementById('date-str').textContent =
+    now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).toUpperCase();
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// Fetch data from Google Sheets API
+async function fetchLeads() {
+  try {
+    const url = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${encodeURIComponent(RANGE)}?key=${API_KEY}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    return json.values || [];
+  } catch (e) {
+    console.error('Sheets API fetch failed:', e);
+    return null;
+  }
+}
+
+function statusKey(s) {
+  if (!s) return 'OTHER';
+  const u = s.toUpperCase();
+  if (u.includes('HOT')) return 'HOT';
+  if (u.includes('WARM')) return 'WARM';
+  if (u.includes('COLD')) return 'COLD';
+  if (u.includes('DEAD')) return 'DEAD';
+  if (u.includes('AWAITING')) return 'AWAITING';
+  if (u.includes('CONTACTED')) return 'CONTACTED';
+  return 'OTHER';
+}
+
+function buildStats(leads) {
+  const counts = { HOT: 0, WARM: 0, COLD: 0, DEAD: 0, AWAITING: 0, CONTACTED: 0 };
+  leads.forEach(r => {
+    const k = statusKey(r[5]);
+    if (k in counts) counts[k]++;
+  });
+
+  const statGrid = document.getElementById('stat-grid');
+  statGrid.innerHTML = `
+    <div class="stat"><div class="stat-label">Total Leads</div><div class="stat-value cyan">${leads.length}</div></div>
+    <div class="stat"><div class="stat-label">🔥 Hot</div><div class="stat-value hot">${counts.HOT}</div></div>
+    <div class="stat"><div class="stat-label">Warm</div><div class="stat-value warm">${counts.WARM}</div></div>
+    <div class="stat"><div class="stat-label">Cold</div><div class="stat-value cold">${counts.COLD}</div></div>
+    <div class="stat"><div class="stat-label">Awaiting</div><div class="stat-value awaiting">${counts.AWAITING}</div></div>
+    <div class="stat"><div class="stat-label">Contacted</div><div class="stat-value contacted">${counts.CONTACTED}</div></div>
+  `;
+
+  // Pipeline bar
+  const total = leads.length || 1;
+  const segs = [
+    { key: 'hot', count: counts.HOT, label: 'HOT' },
+    { key: 'warm', count: counts.WARM, label: 'WARM' },
+    { key: 'contacted', count: counts.CONTACTED, label: 'SENT' },
+    { key: 'awaiting', count: counts.AWAITING, label: 'QUEUED' },
+    { key: 'cold', count: counts.COLD, label: 'COLD' },
+    { key: 'dead', count: counts.DEAD, label: 'DEAD' },
+  ];
+  const bar = document.getElementById('pipeline-bar');
+  const legend = document.getElementById('pipeline-legend');
+  bar.innerHTML = segs.map(s => {
+    const pct = (s.count / total * 100).toFixed(1);
+    const label = s.count > 0 && pct > 4 ? `${s.label} ${s.count}` : '';
+    return `<div class="pipeline-seg ${s.key}" style="width:${pct}%" title="${s.label}: ${s.count}">${label}</div>`;
+  }).join('');
+  legend.innerHTML = segs.filter(s => s.count > 0).map(s =>
+    `<div class="legend-item"><div class="legend-dot" style="background:var(--${s.key === 'contacted' ? 'contacted' : s.key})"></div>${s.label}: ${s.count}</div>`
+  ).join('');
+}
+
+function buildTable(leads) {
+  let filtered = leads.filter(r => {
+    const matchFilter = currentFilter === 'ALL' || (r[5] || '').toUpperCase().includes(currentFilter.toUpperCase());
+    const s = currentSearch.toLowerCase();
+    const matchSearch = !s || [r[0],r[1],r[2],r[3],r[5]].some(c => (c||'').toLowerCase().includes(s));
+    return matchFilter && matchSearch;
+  });
+
+  // Skip TEST rows
+  filtered = filtered.filter(r => !(r[5]||'').toUpperCase().includes('TEST'));
+
+  const tbody = document.getElementById('leads-tbody');
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="7" class="empty">NO TARGETS MATCHING CRITERIA</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = filtered.slice().reverse().map(r => {
+    const sk = statusKey(r[5]);
+    return `<tr>
+      <td>${r[0]||'—'}</td>
+      <td>${r[1]||'—'}</td>
+      <td style="color:var(--text-dim);font-size:11px">${r[2]||'—'}</td>
+      <td class="td-email">${r[3]||'—'}</td>
+      <td><span class="badge ${sk}">${r[5]||'UNKNOWN'}</span></td>
+      <td style="color:var(--text-dim);font-size:11px">${r[6]||'—'}</td>
+      <td style="color:var(--text-dim);font-size:10px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r[7]||''}">${r[7]||'—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function buildHotLeads(leads) {
+  const hot = leads.filter(r => statusKey(r[5]) === 'HOT');
+  const el = document.getElementById('hot-leads-list');
+  if (!hot.length) {
+    el.innerHTML = '<div class="empty">NO HOT LEADS — GO GET SOME</div>';
+    return;
+  }
+  el.innerHTML = hot.map(r => `
+    <div class="hot-lead-item">
+      <div class="hot-lead-biz">🔥 ${r[0]||'Unknown'}</div>
+      <div class="hot-lead-name">${r[1]||''} ${r[2] ? '· '+r[2] : ''}</div>
+      <div class="hot-lead-email">${r[3]||''}</div>
+      <div class="hot-lead-date">Last contact: ${r[6]||'—'}</div>
+    </div>
+  `).join('');
+}
+
+function buildActivity(leads) {
+  const recent = leads.filter(r => r[6]).sort((a,b) => (b[6]||'').localeCompare(a[6]||'')).slice(0,8);
+  const el = document.getElementById('activity-list');
+  if (!recent.length) {
+    el.innerHTML = '<div class="empty">NO RECENT ACTIVITY</div>';
+    return;
+  }
+  const colors = { HOT:'var(--hot)', WARM:'var(--warm)', COLD:'var(--cold)', CONTACTED:'var(--contacted)', AWAITING:'var(--awaiting)', DEAD:'var(--dead)', OTHER:'var(--text-dim)' };
+  el.innerHTML = recent.map(r => {
+    const sk = statusKey(r[5]);
+    return `<div class="activity-item">
+      <div class="activity-dot" style="background:${colors[sk]||colors.OTHER}"></div>
+      <div>
+        <div class="activity-text">${r[0]||'Unknown'} — ${r[1]||''}</div>
+        <div class="activity-date">${r[5]||''} · ${r[6]||''}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function refresh() {
+  const rows = await fetchLeads();
+  if (!rows) {
+    document.getElementById('leads-tbody').innerHTML =
+      '<tr><td colspan="7" class="error">⚠ SHEETS API CONNECTION FAILED</td></tr>';
+    return;
+  }
+  // First row = headers, skip
+  allLeads = rows.length > 1 ? rows.slice(1) : rows;
+  buildStats(allLeads);
+  buildTable(allLeads);
+  buildHotLeads(allLeads);
+  buildActivity(allLeads);
+  document.getElementById('refresh-info').textContent =
+    `LAST SYNC: ${new Date().toLocaleTimeString('en-US', {hour12:false})} · AUTO-REFRESH: 60s`;
+}
+
+// Filters
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = btn.dataset.filter;
+    buildTable(allLeads);
+  });
+});
+document.getElementById('search-input').addEventListener('input', e => {
+  currentSearch = e.target.value;
+  buildTable(allLeads);
+});
+
+// Init
+refresh();
+setInterval(refresh, 60000);
+</script>
+</body>
+</html>

@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>JARVIS Mobile</title>
+<style>
+  :root {
+    --cyan: #00d4ff;
+    --orange: #ff6a00;
+    --bg: #050b12;
+    --bg2: #0a1520;
+    --bg3: #0f1e2e;
+    --border: #1a3a4a;
+    --text: #c8e6f0;
+    --text-dim: #5a8a9a;
+    --hot: #ff3b3b;
+    --warm: #ff9900;
+    --cold: #00aaff;
+    --dead: #555;
+    --contacted: #00cc66;
+    --awaiting: #cc99ff;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, 'Courier New', monospace;
+    min-height: 100vh;
+    padding-bottom: 70px;
+  }
+
+  /* HEADER */
+  header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 16px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo-m {
+    font-family: 'Courier New', monospace;
+    font-size: 18px;
+    font-weight: bold;
+    color: var(--cyan);
+    letter-spacing: 3px;
+    text-shadow: 0 0 15px var(--cyan);
+  }
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--contacted);
+    box-shadow: 0 0 8px var(--contacted);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  #m-clock {
+    font-family: 'Courier New', monospace;
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+
+  /* TAB BAR */
+  .tab-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+    display: flex;
+    z-index: 100;
+    height: 60px;
+  }
+  .tab-btn {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    font-family: 'Courier New', monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    transition: color 0.15s;
+    padding: 0;
+  }
+  .tab-btn.active { color: var(--cyan); }
+  .tab-btn .tab-icon { font-size: 20px; }
+
+  /* PANELS */
+  .panel { display: none; padding: 16px; }
+  .panel.active { display: block; }
+
+  /* SECTION */
+  .section { margin-bottom: 16px; }
+  .section-title {
+    font-size: 9px;
+    letter-spacing: 3px;
+    color: var(--cyan);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    padding-left: 4px;
+    border-left: 2px solid var(--orange);
+  }
+
+  /* STAT ROWS */
+  .stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .stat-m {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 14px 12px;
+    text-align: center;
+  }
+  .stat-m-label { font-size: 9px; letter-spacing: 1px; color: var(--text-dim); text-transform: uppercase; margin-bottom: 6px; }
+  .stat-m-val { font-size: 28px; font-weight: bold; text-shadow: 0 0 10px currentColor; }
+  .c-cyan { color: var(--cyan); }
+  .c-hot { color: var(--hot); }
+  .c-warm { color: var(--warm); }
+  .c-cold { color: var(--cold); }
+  .c-awaiting { color: var(--awaiting); }
+  .c-contacted { color: var(--contacted); }
+
+  /* PIPELINE */
+  .pipeline-m {
+    height: 20px;
+    display: flex;
+    border-radius: 2px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    margin-bottom: 8px;
+  }
+  .pseg { height: 100%; transition: opacity 0.2s; }
+  .pseg.hot { background: var(--hot); }
+  .pseg.warm { background: var(--warm); }
+  .pseg.cold { background: var(--cold); }
+  .pseg.contacted { background: var(--contacted); }
+  .pseg.awaiting { background: var(--awaiting); }
+  .pseg.dead { background: var(--dead); }
+  .legend-m { display: flex; flex-wrap: wrap; gap: 8px; }
+  .legend-m-item { display: flex; align-items: center; gap: 5px; font-size: 10px; color: var(--text-dim); }
+  .ldot { width: 8px; height: 8px; border-radius: 1px; }
+
+  /* HOT LEADS */
+  .hot-card-m {
+    background: rgba(255,59,59,0.06);
+    border: 1px solid rgba(255,59,59,0.25);
+    border-radius: 4px;
+    padding: 12px;
+    margin-bottom: 8px;
+  }
+  .hot-biz { color: var(--hot); font-weight: bold; font-size: 14px; }
+  .hot-name { color: var(--text); font-size: 12px; margin-top: 3px; }
+  .hot-email { color: var(--text-dim); font-size: 11px; margin-top: 2px; font-family: 'Courier New', monospace; }
+  .hot-date { color: var(--orange); font-size: 10px; margin-top: 4px; }
+
+  /* LEADS LIST (mobile) */
+  .lead-card-m {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 12px;
+    margin-bottom: 8px;
+  }
+  .lead-biz { font-size: 14px; color: var(--text); font-weight: bold; }
+  .lead-meta { font-size: 11px; color: var(--text-dim); margin-top: 3px; }
+  .lead-email { font-size: 10px; color: var(--text-dim); margin-top: 2px; font-family: 'Courier New', monospace; }
+  .lead-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+  .lead-date { font-size: 10px; color: var(--text-dim); }
+  .badge-m {
+    padding: 2px 7px;
+    border-radius: 2px;
+    font-size: 9px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .badge-m.HOT { background: rgba(255,59,59,0.15); color: var(--hot); }
+  .badge-m.WARM { background: rgba(255,153,0,0.12); color: var(--warm); }
+  .badge-m.COLD { background: rgba(0,170,255,0.1); color: var(--cold); }
+  .badge-m.DEAD { background: rgba(80,80,80,0.2); color: #777; }
+  .badge-m.AWAITING { background: rgba(204,153,255,0.12); color: var(--awaiting); }
+  .badge-m.CONTACTED { background: rgba(0,204,102,0.1); color: var(--contacted); }
+  .badge-m.OTHER { background: rgba(100,100,100,0.1); color: #777; }
+
+  /* FILTER */
+  .filter-row { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; padding-bottom: 4px; }
+  .filt {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 4px 10px;
+    font-family: 'Courier New', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    cursor: pointer;
+    border-radius: 2px;
+    text-transform: uppercase;
+  }
+  .filt.active { border-color: var(--cyan); color: var(--cyan); background: rgba(0,212,255,0.05); }
+
+  /* ACTIVITY */
+  .act-item {
+    display: flex;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .act-item:last-child { border-bottom: none; }
+  .act-dot { width: 6px; height: 6px; border-radius: 50%; margin-top: 4px; flex-shrink: 0; }
+  .act-biz { font-size: 13px; color: var(--text); }
+  .act-meta { font-size: 10px; color: var(--text-dim); margin-top: 2px; }
+
+  /* EMPTY / LOADING */
+  .empty-m { padding: 24px; text-align: center; color: var(--text-dim); font-size: 11px; letter-spacing: 1px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-m">JARVIS</div>
+  <div id="m-clock">--:--</div>
+  <div class="status-dot"></div>
+</header>
+
+<!-- OVERVIEW -->
+<div class="panel active" id="panel-overview">
+  <div class="section">
+    <div class="section-title">Stats</div>
+    <div class="stat-row">
+      <div class="stat-m"><div class="stat-m-label">Total Leads</div><div class="stat-m-val c-cyan" id="m-total">—</div></div>
+      <div class="stat-m"><div class="stat-m-label">🔥 Hot</div><div class="stat-m-val c-hot" id="m-hot">—</div></div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-m"><div class="stat-m-label">Warm</div><div class="stat-m-val c-warm" id="m-warm">—</div></div>
+      <div class="stat-m"><div class="stat-m-label">Awaiting</div><div class="stat-m-val c-awaiting" id="m-awaiting">—</div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Pipeline</div>
+    <div class="pipeline-m" id="m-pipeline"></div>
+    <div class="legend-m" id="m-legend"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">🔥 Hot Leads</div>
+    <div id="m-hot-list"><div class="empty-m">LOADING...</div></div>
+  </div>
+</div>
+
+<!-- LEADS -->
+<div class="panel" id="panel-leads">
+  <div class="filter-row">
+    <button class="filt active" data-f="ALL">All</button>
+    <button class="filt" data-f="HOT">Hot</button>
+    <button class="filt" data-f="WARM">Warm</button>
+    <button class="filt" data-f="COLD">Cold</button>
+    <button class="filt" data-f="AWAITING">Awaiting</button>
+    <button class="filt" data-f="CONTACTED">Contacted</button>
+  </div>
+  <div id="m-leads-list"><div class="empty-m">LOADING...</div></div>
+</div>
+
+<!-- ACTIVITY -->
+<div class="panel" id="panel-activity">
+  <div class="section">
+    <div class="section-title">Recent Activity</div>
+    <div id="m-activity-list"><div class="empty-m">LOADING...</div></div>
+  </div>
+</div>
+
+<!-- TAB BAR -->
+<nav class="tab-bar">
+  <button class="tab-btn active" data-tab="overview"><span class="tab-icon">📡</span>Overview</button>
+  <button class="tab-btn" data-tab="leads"><span class="tab-icon">🎯</span>Leads</button>
+  <button class="tab-btn" data-tab="activity"><span class="tab-icon">⚡</span>Activity</button>
+</nav>
+
+<script>
+const SHEET_ID = '1-XwURaftaCdWmgI4dBUv-g1rCLuE4IJ9CNS6evlkq5E';
+const API_KEY = 'AIzaSyBoflLPNq1JD5495Yu9G54JFSnNwupaR44';
+let allLeads = [];
+let mFilter = 'ALL';
+
+// Clock
+function updateClock() {
+  const now = new Date();
+  document.getElementById('m-clock').textContent =
+    now.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// Tabs
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// Filters
+document.querySelectorAll('.filt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filt').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    mFilter = btn.dataset.f;
+    buildLeadsList(allLeads);
+  });
+});
+
+function statusKey(s) {
+  if (!s) return 'OTHER';
+  const u = s.toUpperCase();
+  if (u.includes('HOT')) return 'HOT';
+  if (u.includes('WARM')) return 'WARM';
+  if (u.includes('COLD')) return 'COLD';
+  if (u.includes('DEAD')) return 'DEAD';
+  if (u.includes('AWAITING')) return 'AWAITING';
+  if (u.includes('CONTACTED')) return 'CONTACTED';
+  return 'OTHER';
+}
+
+async function fetchLeads() {
+  try {
+    const url = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/Leads!A:H?key=${API_KEY}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    return (json.values || []).slice(1);
+  } catch (e) {
+    console.error(e);
+    return null;
+  }
+}
+
+function buildOverview(leads) {
+  const counts = { HOT:0, WARM:0, COLD:0, DEAD:0, AWAITING:0, CONTACTED:0 };
+  leads.forEach(r => { const k = statusKey(r[5]); if (k in counts) counts[k]++; });
+  document.getElementById('m-total').textContent = leads.length;
+  document.getElementById('m-hot').textContent = counts.HOT;
+  document.getElementById('m-warm').textContent = counts.WARM;
+  document.getElementById('m-awaiting').textContent = counts.AWAITING;
+
+  const total = leads.length || 1;
+  const segs = [
+    { key: 'hot', count: counts.HOT },
+    { key: 'warm', count: counts.WARM },
+    { key: 'contacted', count: counts.CONTACTED },
+    { key: 'awaiting', count: counts.AWAITING },
+    { key: 'cold', count: counts.COLD },
+    { key: 'dead', count: counts.DEAD },
+  ];
+  document.getElementById('m-pipeline').innerHTML = segs.map(s =>
+    `<div class="pseg ${s.key}" style="width:${(s.count/total*100).toFixed(1)}%"></div>`
+  ).join('');
+  const colors = {hot:'var(--hot)',warm:'var(--warm)',contacted:'var(--contacted)',awaiting:'var(--awaiting)',cold:'var(--cold)',dead:'var(--dead)'};
+  document.getElementById('m-legend').innerHTML = segs.filter(s=>s.count>0).map(s=>
+    `<div class="legend-m-item"><div class="ldot" style="background:${colors[s.key]}"></div>${s.key.toUpperCase()}: ${s.count}</div>`
+  ).join('');
+
+  const hot = leads.filter(r => statusKey(r[5]) === 'HOT');
+  document.getElementById('m-hot-list').innerHTML = hot.length ? hot.map(r=>`
+    <div class="hot-card-m">
+      <div class="hot-biz">🔥 ${r[0]||'Unknown'}</div>
+      <div class="hot-name">${r[1]||''}</div>
+      <div class="hot-email">${r[3]||''}</div>
+      <div class="hot-date">Last: ${r[6]||'—'}</div>
+    </div>
+  `).join('') : '<div class="empty-m">NO HOT LEADS YET</div>';
+}
+
+function buildLeadsList(leads) {
+  let filtered = leads.filter(r => {
+    if (mFilter === 'ALL') return true;
+    return statusKey(r[5]) === mFilter;
+  }).filter(r => !(r[5]||'').toUpperCase().includes('TEST'));
+
+  const el = document.getElementById('m-leads-list');
+  if (!filtered.length) { el.innerHTML = '<div class="empty-m">NO LEADS FOUND</div>'; return; }
+  el.innerHTML = filtered.slice().reverse().map(r => {
+    const sk = statusKey(r[5]);
+    return `<div class="lead-card-m">
+      <div class="lead-biz">${r[0]||'Unknown'}</div>
+      <div class="lead-meta">${r[1]||''} ${r[2] ? '· '+r[2] : ''}</div>
+      <div class="lead-email">${r[3]||''}</div>
+      <div class="lead-footer">
+        <span class="lead-date">${r[6]||'—'}</span>
+        <span class="badge-m ${sk}">${r[5]||'UNKNOWN'}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function buildActivity(leads) {
+  const recent = leads.filter(r => r[6]).sort((a,b)=>(b[6]||'').localeCompare(a[6]||'')).slice(0,12);
+  const colors = { HOT:'var(--hot)', WARM:'var(--warm)', COLD:'var(--cold)', CONTACTED:'var(--contacted)', AWAITING:'var(--awaiting)', DEAD:'var(--dead)', OTHER:'var(--text-dim)' };
+  const el = document.getElementById('m-activity-list');
+  if (!recent.length) { el.innerHTML = '<div class="empty-m">NO ACTIVITY YET</div>'; return; }
+  el.innerHTML = recent.map(r => {
+    const sk = statusKey(r[5]);
+    return `<div class="act-item">
+      <div class="act-dot" style="background:${colors[sk]||colors.OTHER}"></div>
+      <div>
+        <div class="act-biz">${r[0]||'Unknown'}</div>
+        <div class="act-meta">${r[1]||''} · ${r[5]||''} · ${r[6]||''}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function refresh() {
+  const rows = await fetchLeads();
+  if (!rows) return;
+  allLeads = rows;
+  buildOverview(allLeads);
+  buildLeadsList(allLeads);
+  buildActivity(allLeads);
+}
+
+refresh();
+setInterval(refresh, 60000);
+</script>
+</body>
+</html>
